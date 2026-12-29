@@ -1,6 +1,7 @@
 from flask import Flask, request, jsonify, render_template
 from flask_cors import CORS 
 import requests
+import json
 import os
 
 app = Flask(__name__)
@@ -26,12 +27,17 @@ def handle_input():
                 "content": data['message']
             }],
             "think": False,
+            "streaming": False,
             "options": {
             #"num_predict": 500000
         }
         })
-    print(ollama_response.json())
-    return jsonify("yay")
+    response_arr = ollama_response.text.strip().split('\n')
+    full_response = ""
+    for per_token_res in response_arr:
+        print(json.loads(per_token_res)['message']['content'])
+        full_response += json.loads(per_token_res)['message']['content']
+    return jsonify(full_response)
 
 if __name__ == '__main__':
     app.run(port=int(os.environ.get("PORT", 8080)), threaded=True, debug=False)

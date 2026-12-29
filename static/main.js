@@ -5,7 +5,7 @@ const userInputText = document.getElementById("user-input");
 const userInputBtn = document.getElementById("user-input-btn");
 
 userInputBtn.addEventListener('click', async () => {
-    console.log(userInputText.value)
+    outputText.textContent = "thinking..."
     const response = await api('/api/chat', {
         method: 'POST',
         headers: {
@@ -15,7 +15,7 @@ userInputBtn.addEventListener('click', async () => {
             'message': userInputText.value
             })
         })
-    console.log(response);
+    outputText.textContent = response;
 })
 
 
