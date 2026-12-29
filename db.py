@@ -1,8 +1,10 @@
 import psycopg2
+from psycopg2 import pool
 import os
 from dotenv import load_dotenv
 from contextlib import contextmanager
 
+load_dotenv()
 DATABASE_URL = os.environ["DATABASE_URL"]
 
 connection_pool = psycopg2.pool.ThreadedConnectionPool(
@@ -37,14 +39,22 @@ def init_db(): #initialize table on startup
         cur.execute("""
             CREATE EXTENSION IF NOT EXISTS vector;
         """)
-        
+
         cur.execute("""     
-            CREATE TABLE items (
+            CREATE TABLE IF NOT EXISTS items (
             id SERIAL PRIMARY KEY,
             content TEXT,
             embedding VECTOR(768)
             );
         """)
+        conn.commit()
+
+def update_memory(content, embedding):
+    with get_db() as conn, conn.cursor() as cur:
+        cur.execute("""
+            INSERT INTO items (content, embedding)
+            VALUES (%s, %s)
+        """, (content, embedding))
         conn.commit()
 
 if __name__ == "__main__":

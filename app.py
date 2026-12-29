@@ -4,6 +4,9 @@ import requests
 import json
 import os
 
+from llm import get_ollama_response, get_ollama_embedding
+from db import update_memory
+
 app = Flask(__name__)
 CORS(app)
 
@@ -15,29 +18,23 @@ def home():
 def handle_input():
     data = request.get_json() 
 
-    if 'message' not in data or data is None:
+    if 'message' not in data or data['message'] == "":
         return jsonify({"error": "No valid data received"}), 400
 
-    ollama_response = requests.post(
-        'http://localhost:11434/api/chat',
-        json={
-            "model": "qwen3.5:9b",
-            "messages": [{
-                "role": "user",
-                "content": data['message']
-            }],
-            "think": False,
-            "streaming": False,
-            "options": {
-            #"num_predict": 500000
-        }
-        })
-    response_arr = ollama_response.text.strip().split('\n')
-    full_response = ""
-    for per_token_res in response_arr:
-        print(json.loads(per_token_res)['message']['content'])
-        full_response += json.loads(per_token_res)['message']['content']
-    return jsonify(full_response)
+    ollama_response = get_ollama_response(data['message'])
+    ollama_embedding = get_ollama_embedding(data['message'])
+    update_memory(data['message'], ollama_embedding)
+    return jsonify(ollama_response)
+
+@app.route('/api/chat/embedding', methods=['POST'])
+def handle_embedding():
+    data = request.get_json() 
+
+    if 'message' not in data or data == "":
+        return jsonify({"error": "No valid data received"}), 400
+
+    embedding_list = get_ollama_embedding(data['message'])
+    return jsonify(embedding_list)
 
 if __name__ == '__main__':
     app.run(port=int(os.environ.get("PORT", 8080)), threaded=True, debug=False)
