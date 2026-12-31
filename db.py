@@ -1,5 +1,6 @@
 import psycopg2
 from psycopg2 import pool
+from psycopg2.extras import RealDictCursor
 import os
 from dotenv import load_dotenv
 from contextlib import contextmanager
@@ -40,6 +41,8 @@ def init_db(): #initialize table on startup
             CREATE EXTENSION IF NOT EXISTS vector;
         """)
 
+        cur.execute("""DROP TABLE IF EXISTS items CASCADE;""")
+        
         cur.execute("""     
             CREATE TABLE IF NOT EXISTS items (
             id SERIAL PRIMARY KEY,
@@ -56,6 +59,3 @@ def update_memory(content, embedding):
             VALUES (%s, %s)
         """, (content, embedding))
         conn.commit()
-
-if __name__ == "__main__":
-    init_db()

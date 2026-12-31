@@ -1,11 +1,10 @@
 from flask import Flask, request, jsonify, render_template
 from flask_cors import CORS 
-import requests
-import json
 import os
 
 from llm import get_ollama_response, get_ollama_embedding
-from db import update_memory
+from db import update_memory, init_db
+from memory import get_top_3_memories
 
 app = Flask(__name__)
 CORS(app)
@@ -21,8 +20,15 @@ def handle_input():
     if 'message' not in data or data['message'] == "":
         return jsonify({"error": "No valid data received"}), 400
 
-    ollama_response = get_ollama_response(data['message'])
     ollama_embedding = get_ollama_embedding(data['message'])
+    memory_injection = "((if this is empty, ignore) TOP 3 RELEVANT PAST USER PROMPTS: "
+
+    top_3_memories = get_top_3_memories(ollama_embedding)
+    for i in range(len(top_3_memories)):
+        memory_injection += f"{i}. {top_3_memories[i]['content']}. "
+        if i == len(top_3_memories) - 1: memory_injection += ")"
+
+    ollama_response = get_ollama_response(data['message'] + memory_injection)
     update_memory(data['message'], ollama_embedding)
     return jsonify(ollama_response)
 
@@ -37,4 +43,5 @@ def handle_embedding():
     return jsonify(embedding_list)
 
 if __name__ == '__main__':
+    init_db()
     app.run(port=int(os.environ.get("PORT", 8080)), threaded=True, debug=False)
