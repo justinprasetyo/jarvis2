@@ -1,14 +1,11 @@
 import requests, json
 
-def get_ollama_response(message):
+def get_ollama_response(message_arr):
     ollama_response = requests.post(
         'http://localhost:11434/api/chat',
         json={
             "model": "qwen3.5:9b",
-            "messages": [{
-                "role": "user",
-                "content": message
-            }],
+            "messages": message_arr,
             "think": False,
             "streaming": False,
             "options": {

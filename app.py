@@ -3,8 +3,8 @@ from flask_cors import CORS
 import os
 
 from llm import get_ollama_response, get_ollama_embedding
-from db import update_memory, init_db
-from memory import get_top_3_memories
+from db import update_memory, init_db, update_chat_history
+from memory import get_top_3_memories, get_last_5_messages, make_memory_injection
 
 app = Flask(__name__)
 CORS(app)
@@ -21,15 +21,30 @@ def handle_input():
         return jsonify({"error": "No valid data received"}), 400
 
     ollama_embedding = get_ollama_embedding(data['message'])
-    memory_injection = "((if this is empty, ignore) TOP 3 RELEVANT PAST USER PROMPTS: "
+    memory_injection = make_memory_injection(ollama_embedding)
 
-    top_3_memories = get_top_3_memories(ollama_embedding)
-    for i in range(len(top_3_memories)):
-        memory_injection += f"{i}. {top_3_memories[i]['content']}. "
-        if i == len(top_3_memories) - 1: memory_injection += ")"
+    ollama_prompt_args = [memory_injection]
+    last_5_messages = get_last_5_messages()
+    for message in last_5_messages:
+        ollama_prompt_args.append({
+            "role": "user",
+            "content": message['user_prompt'] + f"(timestamp: {message['timestamp']})"
+        })
 
-    ollama_response = get_ollama_response(data['message'] + memory_injection)
+        ollama_prompt_args.append({
+            "role": "assistant",
+            "content": message['llm_response']
+        })
+
+    ollama_prompt_args.append({
+        "role": "user",
+        "content": data['message']
+    })
+
+    ollama_response = get_ollama_response(ollama_prompt_args)
     update_memory(data['message'], ollama_embedding)
+    update_chat_history(data['message'], ollama_response)
+
     return jsonify(ollama_response)
 
 @app.route('/api/chat/embedding', methods=['POST'])

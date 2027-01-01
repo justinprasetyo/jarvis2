@@ -3,12 +3,35 @@ from psycopg2.extras import RealDictCursor
 from db import get_db
 
 def get_top_3_memories(query_embedding):
+    embedding_str = str(query_embedding)
     with get_db() as conn, conn.cursor(cursor_factory=RealDictCursor) as cur:
         cur.execute("""
             SELECT id, content, 1 - (embedding <=> %s::vector) AS cosine_similarity
             FROM items
             ORDER BY embedding <=> %s::vector
             LIMIT 3;
-        """, (query_embedding, query_embedding))
+        """, (embedding_str, embedding_str))
         top_3_memories = cur.fetchall()
     return [dict(row) for row in top_3_memories]
+
+def get_last_5_messages():
+    with get_db() as conn, conn.cursor(cursor_factory=RealDictCursor) as cur:
+        cur.execute("""
+            SELECT id, user_prompt, llm_response, timestamp
+            FROM messages
+            ORDER BY timestamp DESC
+            LIMIT 5;
+        """,)
+        last_5_messages = cur.fetchall()
+    return [dict(row) for row in last_5_messages]
+
+def make_memory_injection(embedding):
+    ollama_arr_of_dicts = get_top_3_memories(embedding)
+    memory_injection = ""
+    for i in range(len(ollama_arr_of_dicts)):
+        memory_injection += f"{i}. {ollama_arr_of_dicts[i]['content']}. \n"
+
+    return {
+        "role": "system",
+        "content": "Relevant memories: " + memory_injection
+    }

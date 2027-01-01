@@ -5,6 +5,8 @@ import os
 from dotenv import load_dotenv
 from contextlib import contextmanager
 
+from datetime import datetime, timezone
+
 load_dotenv()
 DATABASE_URL = os.environ["DATABASE_URL"]
 
@@ -42,12 +44,22 @@ def init_db(): #initialize table on startup
         """)
 
         cur.execute("""DROP TABLE IF EXISTS items CASCADE;""")
+        cur.execute("""DROP TABLE IF EXISTS messages CASCADE;""")
         
         cur.execute("""     
             CREATE TABLE IF NOT EXISTS items (
             id SERIAL PRIMARY KEY,
-            content TEXT,
-            embedding VECTOR(768)
+            content TEXT NOT NULL,
+            embedding VECTOR(768) NOT NULL
+            );
+        """)
+
+        cur.execute("""     
+            CREATE TABLE IF NOT EXISTS messages (
+            id SERIAL PRIMARY KEY,
+            user_prompt TEXT NOT NULL,
+            llm_response TEXT NOT NULL,
+            timestamp TIMESTAMPTZ DEFAULT NOW() 
             );
         """)
         conn.commit()
@@ -58,4 +70,13 @@ def update_memory(content, embedding):
             INSERT INTO items (content, embedding)
             VALUES (%s, %s)
         """, (content, embedding))
+        conn.commit()
+
+def update_chat_history(prompt, response):
+    now_utc = datetime.now(timezone.utc)
+    with get_db() as conn, conn.cursor() as cur:
+        cur.execute("""
+            INSERT INTO messages (user_prompt, llm_response, timestamp)
+            VALUES (%s, %s, %s)
+        """, (prompt, response, now_utc))
         conn.commit()
