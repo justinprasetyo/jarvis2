@@ -35,3 +35,26 @@ def make_memory_injection(embedding):
         "role": "system",
         "content": "Relevant memories: " + memory_injection
     }
+
+def make_content_args(user_prompt, embedding):
+    memory_injection = make_memory_injection(embedding)
+    ollama_prompt_args = [memory_injection] #initialize with the system content
+
+    last_5_messages = get_last_5_messages()
+    for message in last_5_messages:
+        ollama_prompt_args.append({
+            "role": "user",
+            "content": message['user_prompt'] + f"(timestamp: {message['timestamp']})"
+        })
+
+        ollama_prompt_args.append({
+            "role": "assistant",
+            "content": message['llm_response']
+        })
+
+    ollama_prompt_args.append({
+        "role": "user",
+        "content": user_prompt
+    })
+
+    return ollama_prompt_args
