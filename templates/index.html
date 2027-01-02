@@ -4,14 +4,30 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Jarvis</title>
-    <script src="static/main.js" type="module"></script>
-    <script src="static/api.js" type="module"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="{{ url_for('static', filename='main.js') }}" type="module"></script>
 </head>
 <body>
-    <h1>JARVIS</h1>
-    <input id="user-input">
-    <button id="user-input-btn">send</button>
-    <p id="jarvis-output"></p>
+    <main class="app">
+        <header class="header">
+            <div class="orb" aria-hidden="true"></div>
+            <div>
+                <h1>JARVIS</h1>
+                <p id="status" role="status">online</p>
+            </div>
+        </header>
 
+        <section id="chat" class="chat" aria-live="polite">
+            <div id="empty-state" class="empty">
+                <h2>What can I do for you?</h2>
+                <p>Type a message to get started.</p>
+            </div>
+        </section>
+
+        <form id="chat-form" class="composer">
+            <input id="user-input" placeholder="Message Jarvis..." aria-label="Message Jarvis" autocomplete="off" autofocus>
+            <button id="user-input-btn" type="submit">Send</button>
+        </form>
+    </main>
 </body>
 </html>
