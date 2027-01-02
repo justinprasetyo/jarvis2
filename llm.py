@@ -7,7 +7,7 @@ def get_ollama_response(message_arr):
             "model": "qwen3.5:9b",
             "messages": message_arr,
             "think": False,
-            "streaming": False,
+            "stream": False,
             "options": {
             #"num_predict": 500000
         }

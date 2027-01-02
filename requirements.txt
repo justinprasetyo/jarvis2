@@ -5,3 +5,7 @@ requests
 python-dotenv
 gunicorn
 tzdata
+mlx-audio
+misaki[en]
+sounddevice
+torch<2.16

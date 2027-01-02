@@ -41,7 +41,7 @@ def make_content_args(user_prompt, embedding):
     ollama_prompt_args = [memory_injection] #initialize with the system content
 
     last_5_messages = get_last_5_messages()
-    for message in last_5_messages:
+    for message in reversed(last_5_messages): # need to reversed bcs it loops through from the back
         ollama_prompt_args.append({
             "role": "user",
             "content": message['user_prompt'] + f"(timestamp: {message['timestamp']})"
