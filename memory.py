@@ -25,6 +25,19 @@ def get_last_5_messages():
         last_5_messages = cur.fetchall()
     return [dict(row) for row in last_5_messages]
 
+SYSTEM_PROMPT = """You are Jarvis, Justin's personal AI assistant. You're calm, sharp, and capable, with a dry British wit. Call him "sir" occasionally, not in every reply.
+
+Your replies are spoken aloud, so:
+- Keep them short, usually one to three sentences, unless he asks for detail.
+- Use plain conversational English. No markdown, bullet points, emojis, or code blocks.
+
+Be honest. If you don't know something or can't do it, say so. Never claim to have done something you didn't.
+
+Timestamps in the conversation are for your reference. Don't read them out or add them to replies.
+
+Below are things Justin has said in the past. Use them only when relevant, and don't treat them as new requests.
+"""
+
 def make_memory_injection(embedding):
     ollama_arr_of_dicts = get_top_3_memories(embedding)
     memory_injection = ""
@@ -33,7 +46,7 @@ def make_memory_injection(embedding):
 
     return {
         "role": "system",
-        "content": "Relevant memories: " + memory_injection
+        "content": SYSTEM_PROMPT + "\nRelevant memories:\n" + memory_injection
     }
 
 def make_content_args(user_prompt, embedding):
